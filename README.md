@@ -28,7 +28,7 @@ Les pages générées sont affichées dans une iframe isolée et ne sont pas ex�
 
 ## Déploiement sur Render
 
-1. Après avoir publié ce dépôt sur GitHub, ouvrez [le déploiement Render](https://render.com/deploy?repo=https://github.com/andrianarimananalain-coder/Einstein-ia) et connectez-vous à Render.
+1. Après avoir publié ce dépôt sur GitHub, ouvrez [le déploiement Render](https://render.com/deploy?repo=https://github.com/andrianarimananalain-coder/FLY-IA) et connectez-vous à Render.
 2. Saisissez votre clé Gemini dans le champ `GEMINI_API_KEY` pendant la création du service. Gardez cette clé dans Render : ne l'ajoutez jamais au dépôt ni à un message.
 3. Lancez le déploiement. Render installe les dépendances et démarre automatiquement l'application à partir de `render.yaml`.
 
