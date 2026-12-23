@@ -13,6 +13,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; min-width: 320px; min-height: 100vh; }
 button, textarea, select { font: inherit; }
 button { cursor: pointer; }
@@ -23,6 +24,9 @@ button { cursor: pointer; }
 .brand-light { color: #6b7280; font-weight: 500; }
 .connection { display: inline-flex; align-items: center; gap: 8px; color: #6b7280; font-size: 12px; }
 .connection-dot { width: 7px; height: 7px; background: #37a879; border-radius: 50%; }
+.topbar-actions { display: flex; align-items: center; gap: 17px; }
+.account-button { padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; background: white; color: #4b515a; font-size: 11px; font-weight: 550; }
+.account-button:hover { border-color: #b7b2e8; color: var(--purple); }
 .workspace { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 18px; flex: 1; min-height: 680px; padding: 18px 0; }
 .sidebar, .chat-panel { border: 1px solid #eceef0; border-radius: 14px; background: #fff; }
 .sidebar { display: flex; flex-direction: column; padding: 24px 18px 18px; background: #f9fafb; }
@@ -80,7 +84,20 @@ button { cursor: pointer; }
 .composer textarea { width: 100%; min-height: 35px; max-height: 180px; resize: none; border: 0; outline: none; color: #292d33; font-size: 13px; line-height: 1.6; }
 .composer textarea::placeholder { color: #9298a1; }
 .composer-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.composer-tools { display: flex; min-width: 0; align-items: center; gap: 10px; }
 .composer-hint { color: #858b95; font-size: 10px; }
+.attach-control { position: relative; flex: 0 0 auto; }
+.attach-button { width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid #e2e4e8; border-radius: 50%; background: #fff; color: #40454d; font-size: 22px; line-height: 1; }
+.attach-button:hover, .attach-button[aria-expanded="true"] { border-color: #b7b2e8; background: #f8f7fd; color: var(--purple); }
+.attach-menu { position: absolute; z-index: 3; bottom: calc(100% + 9px); left: 0; width: 190px; padding: 5px; border: 1px solid #e5e7eb; border-radius: 10px; background: white; box-shadow: 0 8px 25px #2021231a; }
+.attach-menu button { width: 100%; padding: 10px; border: 0; border-radius: 6px; background: white; color: #333942; text-align: left; font-size: 12px; }
+.attach-menu button:hover { background: #f4f4f5; }
+.attachment-list { display: flex; flex-wrap: wrap; gap: 7px; padding: 2px 0 10px; }
+.attachment-chip { display: inline-flex; max-width: 240px; align-items: center; gap: 7px; padding: 5px 7px 5px 9px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb; color: #4b515a; font-size: 10px; }
+.attachment-chip > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachment-remove { display: grid; width: 17px; height: 17px; flex: 0 0 auto; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #747b85; font-size: 15px; line-height: 1; }
+.attachment-remove:hover { background: #e9eaed; color: #252a31; }
+.attachment-error { margin: 0 0 8px; color: #9b3d3d; font-size: 10px; line-height: 1.5; }
 .send-button { display: inline-flex; align-items: center; gap: 10px; padding: 9px 13px; border: 0; border-radius: 8px; background: var(--purple); color: white; font-size: 11px; font-weight: 600; transition: background .15s ease; }
 .send-button:hover { background: var(--purple-dark); }
 .send-button:disabled { cursor: wait; opacity: .65; }
@@ -88,6 +105,27 @@ button { cursor: pointer; }
 .footer { padding: 0 0 15px; color: #858b95; text-align: center; font-size: 10px; }
 .footer span { padding: 0 4px; color: #c1c5ce; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+.account-dialog { width: min(420px, calc(100% - 24px)); padding: 23px; border: 1px solid #e5e7eb; border-radius: 15px; background: #fff; color: #202123; box-shadow: 0 20px 70px #17191f30; }
+.account-dialog::backdrop { background: #20212370; backdrop-filter: blur(2px); }
+.dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+.dialog-heading .eyebrow { margin-bottom: 5px; }
+.dialog-heading h2 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -.3px; }
+.dialog-close { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: #676d76; font-size: 22px; }
+.dialog-close:hover { background: #f1f2f3; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 18px; border-radius: 9px; background: #f3f4f5; }
+.auth-tab { padding: 8px; border: 0; border-radius: 7px; background: transparent; color: #646b75; font-size: 11px; }
+.auth-tab.active { background: #fff; color: #252a31; box-shadow: 0 1px 3px #2021231a; }
+.account-dialog form { display: grid; gap: 8px; }
+.account-dialog form label { margin-top: 3px; color: #414750; font-size: 11px; font-weight: 600; }
+.account-dialog form input { width: 100%; padding: 10px 11px; border: 1px solid #dfe2e6; border-radius: 8px; outline: 0; color: #252a31; font-size: 12px; }
+.account-dialog form input:focus { border-color: #aaa4df; box-shadow: 0 0 0 3px #6558d314; }
+.account-help { margin: 3px 0 8px; color: #737b86; font-size: 10px; line-height: 1.5; }
+.account-error { margin: 0 0 6px; color: #9b3d3d; font-size: 11px; }
+.account-submit { justify-content: center; padding: 10px 13px; font-size: 12px; }
+.account-profile { display: grid; gap: 15px; color: #555d68; font-size: 12px; }
+.account-profile p { margin: 0; overflow-wrap: anywhere; }
+.account-profile strong { color: #252a31; }
+.account-profile .clear-button { justify-self: start; }
 
 @media (max-width: 800px) {
   .app-shell { padding: 0 18px; }
@@ -108,10 +146,12 @@ button { cursor: pointer; }
   .topbar { height: 62px; }
   .brand { font-size: 16px; }
   .brand-mark { width: 29px; height: 29px; }
-  .connection { font-size: 10px; }
-  .chat-heading { min-height: 72px; padding: 11px 12px; }
+  .connection { display: none; }
+  .topbar-actions { gap: 7px; }
+  .account-button { padding: 7px; font-size: 10px; }
+  .chat-heading { min-height: 98px; padding: 11px 12px; flex-wrap: wrap; }
   .chat-heading h2 { font-size: 14px; }
-  .chat-actions { gap: 6px; }
+  .chat-actions { width: 100%; justify-content: space-between; gap: 6px; }
   .language-control { gap: 4px; font-size: 10px; }
   .language-control select { min-width: 88px; padding: 7px 19px 7px 6px; font-size: 10px; }
   .clear-button { padding: 7px; font-size: 10px; }

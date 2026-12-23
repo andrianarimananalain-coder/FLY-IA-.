@@ -4,6 +4,10 @@ est une application web qui propose une conversation avec Gemini et la création
 
 L'interface utilise un thème clair responsive. Le menu « Langue » sélectionne la langue des réponses et des pages générées (français, anglais, espagnol ou allemand) ; le choix est conservé dans le navigateur.
 
+Le compte Oryndelle AI est facultatif et utilise une adresse e-mail et un mot de passe (12 caractères minimum). Les mots de passe sont hachés et les sessions utilisent un cookie HTTP-only. L'inscription ne vérifie pas l'adresse e-mail et aucun parcours de récupération du mot de passe n'est configuré. Pour conserver les comptes entre redéploiements, configurez `ACCOUNT_DB` sur un volume persistant ; le système de fichiers du forfait Render gratuit est éphémère.
+
+Le bouton « + » du champ de message permet d'ajouter jusqu'à 8 images, PDF ou fichiers texte/code, ou de sélectionner un dossier. Les fichiers sont envoyés à Gemini pour analyse, avec une limite de 6 Mo par fichier et 12 Mo au total ; ils ne sont pas enregistrés par l'application.
+
 ## Base de connaissances locale
 
 FLY IA indexe automatiquement les fichiers `.txt`, `.md` et `.html` placés dans le dossier `knowledge/`.

@@ -1,18 +1,23 @@
 import logging
 import os
 import re
+import base64
+import binascii
 from pathlib import Path
+from pathlib import PurePosixPath
 from typing import Literal
 from uuid import uuid4
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from google import genai
+from google.genai import types
 from google.genai.errors import APIError
 from pydantic import BaseModel, Field
 
+from auth import AccountExistsError, AccountStore, SESSION_DURATION_SECONDS
 from knowledge import KnowledgeBase
 
 load_dotenv()
@@ -25,9 +30,43 @@ MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 KNOWLEDGE_DIR = Path(os.getenv("KNOWLEDGE_DIR", ROOT_DIR / "knowledge"))
 DATABASE_PATH = Path(os.getenv("KNOWLEDGE_DB", ROOT_DIR / "data" / "knowledge.sqlite3"))
 knowledge = KnowledgeBase(DATABASE_PATH)
+account_store = AccountStore(Path(os.getenv("ACCOUNT_DB", ROOT_DIR / "data" / "accounts.sqlite3")))
+SESSION_COOKIE = "oryndelle_session"
+SECURE_COOKIES = os.getenv("COOKIE_SECURE", "").lower() in {"1", "true", "yes"} or bool(os.getenv("RENDER"))
+MAX_ATTACHMENT_BYTES = 6 * 1024 * 1024
+MAX_ATTACHMENTS_BYTES = 12 * 1024 * 1024
+MAX_ATTACHMENT_TEXT = 120_000
+TEXT_EXTENSIONS = {
+    ".txt", ".md", ".csv", ".json", ".html", ".htm", ".xml", ".yaml", ".yml",
+    ".py", ".js", ".css", ".log", ".ts", ".tsx", ".java", ".c", ".cpp", ".go", ".rs",
+}
+IMAGE_SIGNATURES = {
+    ".jpg": lambda data: data.startswith(b"\xff\xd8\xff"),
+    ".jpeg": lambda data: data.startswith(b"\xff\xd8\xff"),
+    ".png": lambda data: data.startswith(b"\x89PNG\r\n\x1a\n"),
+    ".webp": lambda data: len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP",
+    ".pdf": lambda data: data.startswith(b"%PDF-"),
+}
 
 app = FastAPI(title="FLY IA", description="Assistant conversationnel et créateur de pages HTML")
 app.mount("/static", StaticFiles(directory=ROOT_DIR / "static"), name="static")
+
+
+@app.middleware("http")
+async def limit_chat_request_size(request: Request, call_next):
+    if request.url.path in {"/api/chat", "/api/generate"}:
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                body_size = int(content_length)
+            except ValueError:
+                return JSONResponse(status_code=400, content={"detail": "En-tête Content-Length invalide."})
+            if body_size > 18 * 1024 * 1024:
+                return JSONResponse(
+                    status_code=413,
+                    content={"detail": "La taille totale du message et des fichiers dépasse 18 Mo."},
+                )
+    return await call_next(request)
 
 
 @app.on_event("startup")
@@ -44,10 +83,22 @@ class Message(BaseModel):
     content: str = Field(min_length=1, max_length=12_000)
 
 
+class PromptAttachment(BaseModel):
+    name: str = Field(min_length=1, max_length=500)
+    data_base64: str | None = Field(default=None, max_length=8_400_000)
+    text_content: str | None = Field(default=None, max_length=120_000)
+
+
 class ChatRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=12_000)
     history: list[Message] = Field(default_factory=list, max_length=20)
     language: Literal["fr", "en", "es", "de"] = "fr"
+    attachments: list[PromptAttachment] = Field(default_factory=list, max_length=8)
+
+
+class AccountCredentials(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=12, max_length=256)
 
 
 class KnowledgeDocument(BaseModel):
@@ -74,12 +125,24 @@ def get_client() -> genai.Client:
     return genai.Client(api_key=api_key)
 
 
-def generate(prompt: str, history: list[Message], system_instruction: str) -> str:
+def generate(
+    prompt: str,
+    history: list[Message],
+    system_instruction: str,
+    attachment_parts: list[types.Part] | None = None,
+) -> str:
     contents = [
         {"role": message.role, "parts": [{"text": message.content}]}
         for message in history
     ]
-    contents.append({"role": "user", "parts": [{"text": prompt}]})
+    contents.append({"role": "user", "parts": [{"text": prompt}, *(attachment_parts or [])]})
+    return generate_contents(contents, system_instruction)
+
+
+def generate_contents(
+    contents: list[dict[str, object]],
+    system_instruction: str,
+) -> str:
 
     try:
         response = get_client().models.generate_content(
@@ -99,6 +162,61 @@ def generate(prompt: str, history: list[Message], system_instruction: str) -> st
     if not answer or not answer.strip():
         raise HTTPException(status_code=502, detail="Gemini a renvoyé une réponse vide.")
     return answer.strip()
+
+
+def prepare_attachments(
+    prompt: str, attachments: list[PromptAttachment]
+) -> tuple[str, list[types.Part]]:
+    text_sections: list[str] = []
+    binary_parts: list[types.Part] = []
+    total_binary_bytes = 0
+    total_text_chars = 0
+
+    for attachment in attachments:
+        file_path = PurePosixPath(attachment.name.replace("\\", "/"))
+        if file_path.is_absolute() or ".." in file_path.parts:
+            raise HTTPException(status_code=400, detail="Le chemin d'un fichier joint est invalide.")
+        filename = re.sub(r"[\x00-\x1f\x7f]", "", file_path.as_posix())
+        extension = Path(filename).suffix.lower()
+        if extension in TEXT_EXTENSIONS:
+            if attachment.data_base64 is not None or attachment.text_content is None:
+                raise HTTPException(status_code=400, detail=f"Le fichier texte {filename} est invalide.")
+            total_text_chars += len(attachment.text_content)
+            if total_text_chars > MAX_ATTACHMENT_TEXT:
+                raise HTTPException(status_code=413, detail="Les fichiers texte joints dépassent la limite autorisée.")
+            text_sections.append(f"--- Fichier joint : {filename} ---\n{attachment.text_content}")
+            continue
+
+        if extension not in IMAGE_SIGNATURES or attachment.text_content is not None or not attachment.data_base64:
+            raise HTTPException(
+                status_code=415,
+                detail=f"Format non pris en charge pour {filename}. Utilisez une image, un PDF ou un fichier texte.",
+            )
+        try:
+            data = base64.b64decode(attachment.data_base64, validate=True)
+        except (binascii.Error, ValueError) as error:
+            raise HTTPException(status_code=400, detail=f"Le fichier {filename} n'est pas valide.") from error
+        total_binary_bytes += len(data)
+        if len(data) > MAX_ATTACHMENT_BYTES or total_binary_bytes > MAX_ATTACHMENTS_BYTES:
+            raise HTTPException(status_code=413, detail="Les fichiers joints dépassent la taille maximale autorisée.")
+        if not IMAGE_SIGNATURES[extension](data):
+            raise HTTPException(status_code=400, detail=f"Le contenu du fichier {filename} ne correspond pas à son format.")
+
+        mime_type = {
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".png": "image/png",
+            ".webp": "image/webp",
+            ".pdf": "application/pdf",
+        }[extension]
+        binary_parts.append(types.Part.from_bytes(data=data, mime_type=mime_type))
+
+    if text_sections:
+        prompt = (
+            f"{prompt}\n\nFICHIERS TEXTE FOURNIS PAR L'UTILISATEUR:\n"
+            + "\n\n".join(text_sections)
+        )
+    return prompt, binary_parts
 
 
 def with_knowledge(prompt: str) -> tuple[str, list[dict[str, str]]]:
@@ -145,6 +263,55 @@ def reindex_knowledge() -> dict[str, str | int]:
     return {"imported": imported, "documents": stats["documents"], "chunks": stats["chunks"]}
 
 
+def set_session_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        max_age=SESSION_DURATION_SECONDS,
+        httponly=True,
+        secure=SECURE_COOKIES,
+        samesite="lax",
+        path="/",
+    )
+
+
+@app.post("/api/auth/register")
+def register_account(credentials: AccountCredentials, response: Response) -> dict[str, dict[str, str]]:
+    try:
+        account, token = account_store.register(credentials.email, credentials.password)
+    except AccountExistsError as error:
+        raise HTTPException(status_code=409, detail="Un compte existe déjà avec cette adresse e-mail.") from error
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    set_session_cookie(response, token)
+    return {"account": account}
+
+
+@app.post("/api/auth/login")
+def login_account(credentials: AccountCredentials, response: Response) -> dict[str, dict[str, str]]:
+    try:
+        result = account_store.authenticate(credentials.email, credentials.password)
+    except ValueError:
+        result = None
+    if result is None:
+        raise HTTPException(status_code=401, detail="Adresse e-mail ou mot de passe incorrect.")
+    account, token = result
+    set_session_cookie(response, token)
+    return {"account": account}
+
+
+@app.get("/api/auth/me")
+def current_account(request: Request) -> dict[str, dict[str, str] | None]:
+    return {"account": account_store.get_session(request.cookies.get(SESSION_COOKIE))}
+
+
+@app.post("/api/auth/logout")
+def logout_account(request: Request, response: Response) -> dict[str, bool]:
+    account_store.delete_session(request.cookies.get(SESSION_COOKIE))
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, secure=SECURE_COOKIES, samesite="lax")
+    return {"logged_out": True}
+
+
 @app.get("/")
 def home() -> FileResponse:
     return FileResponse(ROOT_DIR / "static" / "index.html")
@@ -152,9 +319,12 @@ def home() -> FileResponse:
 
 @app.post("/api/chat")
 def chat(request: ChatRequest) -> dict[str, str]:
-    prompt, _ = with_knowledge(request.prompt)
+    prompt, attachment_parts = prepare_attachments(request.prompt, request.attachments)
+    prompt, _ = with_knowledge(prompt)
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
+        if request.attachments:
+            raise HTTPException(status_code=503, detail="L'analyse des fichiers joints nécessite Gemini.")
         local_answer = knowledge.local_answer(request.prompt)
         if local_answer:
             return {"answer": local_answer}
@@ -170,14 +340,18 @@ def chat(request: ChatRequest) -> dict[str, str]:
         f"Réponds toujours en {LANGUAGE_NAMES[request.language]}, sauf si l'utilisateur demande explicitement une traduction. "
         "Aide aussi à concevoir des sites web, mais ne renvoie pas de code HTML complet "
         "à moins que l'utilisateur le demande explicitement.",
+        attachment_parts,
     )
     return {"answer": answer}
 
 
 @app.post("/api/generate")
 def generate_html(request: ChatRequest) -> dict[str, str]:
-    prompt, hits = with_knowledge(request.prompt)
+    prompt, attachment_parts = prepare_attachments(request.prompt, request.attachments)
+    prompt, hits = with_knowledge(prompt)
     if not os.getenv("GEMINI_API_KEY"):
+        if request.attachments:
+            raise HTTPException(status_code=503, detail="L'analyse des fichiers joints nécessite Gemini.")
         for hit in hits:
             if "<html" in hit["content"].lower():
                 html = re.sub(r"^```(?:html)?\s*|\s*```$", "", hit["content"], flags=re.IGNORECASE).strip()
@@ -197,6 +371,7 @@ def generate_html(request: ChatRequest) -> dict[str, str]:
         "nécessaires dans le même document. Renvoie uniquement le code HTML, sans "
         "Markdown ni explication. N'inclus pas de secrets, de collecte de données ni "
         "de requêtes vers des services externes.",
+        attachment_parts,
     )
     answer = re.sub(r"^```(?:html)?\s*|\s*```$", "", answer, flags=re.IGNORECASE).strip()
     if len(answer) > 40_000:

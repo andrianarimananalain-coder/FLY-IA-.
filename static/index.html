@@ -15,7 +15,10 @@
           <span class="brand-mark" aria-hidden="true">F</span>
           <span>FLY <span class="brand-light">IA</span></span>
         </a>
-        <span class="connection"><span class="connection-dot"></span> Assistant automatique</span>
+        <div class="topbar-actions">
+          <span class="connection"><span class="connection-dot"></span> Assistant automatique</span>
+          <button class="account-button" id="account-button" type="button">Compte Oryndelle AI</button>
+        </div>
       </header>
 
       <section class="workspace" aria-label="Assistant FLY IA">
@@ -37,7 +40,7 @@
             <span class="tip-icon" aria-hidden="true">✧</span>
             <p><strong>Conseil</strong><br><span id="mode-tip">Posez une question ou poursuivez une conversation.</span></p>
           </div>
-          <p class="privacy-note">Vos échanges restent dans cette session de navigateur.</p>
+          <p class="privacy-note">Les fichiers joints sont transmis à Gemini pour analyse. Ils ne sont pas enregistrés dans le compte.</p>
         </aside>
 
         <section class="chat-panel" aria-label="Conversation">
@@ -74,17 +77,59 @@
 
           <form class="composer" id="prompt-form">
             <label class="sr-only" for="prompt">Votre message</label>
-            <textarea id="prompt" name="prompt" rows="1" maxlength="12000" placeholder="Écrivez votre message..." required></textarea>
+            <textarea id="prompt" name="prompt" rows="1" maxlength="12000" placeholder="Écrivez votre message..."></textarea>
+            <div class="attachment-list" id="attachment-list" hidden></div>
+            <p class="attachment-error" id="attachment-error" role="alert" hidden></p>
             <div class="composer-footer">
-              <span class="composer-hint" id="composer-hint">FLY peut faire des erreurs. Vérifiez les informations importantes.</span>
+              <div class="composer-tools">
+                <div class="attach-control">
+                  <button class="attach-button" id="attach-button" type="button" aria-label="Ajouter des images ou des fichiers" aria-expanded="false" title="Ajouter des images ou un dossier">+</button>
+                  <div class="attach-menu" id="attach-menu" hidden>
+                    <button type="button" data-file-picker="files">Images et fichiers</button>
+                    <button type="button" data-file-picker="folder">Importer un dossier</button>
+                  </div>
+                </div>
+                <span class="composer-hint" id="composer-hint">FLY peut faire des erreurs. Vérifiez les informations importantes.</span>
+              </div>
               <button class="send-button" id="send-button" type="submit">
                 <span id="send-label">Envoyer</span><span aria-hidden="true">↑</span>
               </button>
             </div>
+            <input id="files-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.txt,.md,.csv,.json,.html,.xml,.yaml,.yml,.py,.js,.css,.log,.ts,.tsx,.java,.c,.cpp,.go,.rs" multiple hidden>
+            <input id="folder-input" type="file" webkitdirectory directory multiple hidden>
           </form>
         </section>
       </section>
       <footer class="footer">FLY IA <span>·</span> Votre idée, votre création.</footer>
     </main>
+
+    <dialog class="account-dialog" id="account-dialog" aria-labelledby="account-title">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">ORYNDELLE AI</p>
+          <h2 id="account-title">Votre compte</h2>
+        </div>
+        <button class="dialog-close" id="account-close" type="button" aria-label="Fermer">×</button>
+      </div>
+      <div id="account-forms">
+        <div class="auth-tabs" role="tablist" aria-label="Accès au compte">
+          <button class="auth-tab active" type="button" data-auth-mode="register" aria-selected="true">Créer un compte</button>
+          <button class="auth-tab" type="button" data-auth-mode="login" aria-selected="false">Se connecter</button>
+        </div>
+        <form id="account-form">
+          <label for="account-email">Adresse e-mail</label>
+          <input id="account-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+          <label for="account-password">Mot de passe</label>
+          <input id="account-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
+          <p class="account-help" id="account-help">Utilisez au moins 12 caractères. Ce compte est propre à Oryndelle AI.</p>
+          <p class="account-error" id="account-error" role="alert" hidden></p>
+          <button class="send-button account-submit" id="account-submit" type="submit">Créer mon compte</button>
+        </form>
+      </div>
+      <div class="account-profile" id="account-profile" hidden>
+        <p>Connecté en tant que <strong id="account-email-label"></strong></p>
+        <button class="clear-button" id="account-logout" type="button">Se déconnecter</button>
+      </div>
+    </dialog>
   </body>
 </html>
