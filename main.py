@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 ROOT_DIR = Path(__file__).resolve().parent
 MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
-app = FastAPI(title="Einstein IA", description="Assistant conversationnel et créateur de pages HTML")
+app = FastAPI(title="FLY IA", description="Assistant conversationnel et créateur de pages HTML")
 app.mount("/static", StaticFiles(directory=ROOT_DIR / "static"), name="static")
 
 
@@ -81,7 +81,7 @@ def chat(request: ChatRequest) -> dict[str, str]:
     answer = generate(
         request.prompt,
         request.history,
-        "Tu es Einstein IA, un assistant conversationnel utile, précis et chaleureux. "
+        "Tu es FLY IA, un assistant conversationnel utile, précis et chaleureux. "
         "Réponds en français sauf si l'utilisateur préfère une autre langue. "
         "Aide aussi à concevoir des sites web, mais ne renvoie pas de code HTML complet "
         "à moins que l'utilisateur le demande explicitement.",
@@ -94,7 +94,7 @@ def generate_html(request: ChatRequest) -> dict[str, str]:
     answer = generate(
         request.prompt,
         request.history,
-        "Tu es Einstein IA, un développeur web expert. Crée une page HTML complète, "
+        "Tu es FLY IA, un développeur web expert. Crée une page HTML complète, "
         "autonome et responsive qui répond à la demande. Inclus le CSS et le JavaScript "
         "nécessaires dans le même document. Renvoie uniquement le code HTML, sans "
         "Markdown ni explication. N'inclus pas de secrets, de collecte de données ni "

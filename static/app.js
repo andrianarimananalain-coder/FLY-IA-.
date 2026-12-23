@@ -10,11 +10,11 @@ let busy = false;
 const modeCopy = {
   chat: {
     label: "MODE CONVERSATION",
-    title: "Parlez avec Einstein",
+    title: "Parlez avec FLY",
     placeholder: "Écrivez votre message...",
-    hint: "Einstein peut faire des erreurs. Vérifiez les informations importantes.",
+    hint: "FLY peut faire des erreurs. Vérifiez les informations importantes.",
     tip: "Posez une question ou poursuivez une conversation.",
-    welcomeTitle: "Bonjour, je suis Einstein.",
+    welcomeTitle: "Bonjour, je suis FLY.",
     welcomeCopy: "Je peux répondre à vos questions, réfléchir avec vous ou vous aider à donner forme à une idée.",
     suggestions: ["Aide-moi à organiser mes idées", "Explique-moi un sujet simplement"],
   },
@@ -23,7 +23,7 @@ const modeCopy = {
     title: "Créez une page web",
     placeholder: "Décrivez la page web que vous souhaitez...",
     hint: "Décrivez le contenu, le style et les éléments interactifs souhaités.",
-    tip: "Décrivez votre site. Einstein générera le code et son aperçu.",
+    tip: "Décrivez votre site. FLY générera le code et son aperçu.",
     welcomeTitle: "Quelle page voulez-vous créer ?",
     welcomeCopy: "Décrivez votre idée — par exemple un portfolio, une page d'accueil ou une invitation.",
     suggestions: ["Crée une page portfolio moderne", "Imagine une page d'accueil pour un café"],
@@ -39,7 +39,7 @@ function addMessage(role, text) {
   article.className = `message ${role}`;
   const label = document.createElement("div");
   label.className = "message-label";
-  label.textContent = role === "user" ? "Vous" : "Einstein";
+  label.textContent = role === "user" ? "Vous" : "FLY";
   const body = document.createElement("div");
   body.className = "message-body";
   body.textContent = text;
@@ -54,7 +54,7 @@ function showHtmlResult(html) {
   article.className = "message assistant html-result";
   const label = document.createElement("div");
   label.className = "message-label";
-  label.textContent = "Einstein · Aperçu HTML";
+  label.textContent = "FLY · Aperçu HTML";
 
   const previewWrap = document.createElement("div");
   previewWrap.className = "preview-wrap";
@@ -76,7 +76,7 @@ function showHtmlResult(html) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "einstein-creation.html";
+    link.download = "fly-creation.html";
     link.click();
     URL.revokeObjectURL(url);
   });
@@ -161,7 +161,7 @@ promptForm.addEventListener("submit", async (event) => {
   busy = true;
   sendButton.disabled = true;
   sendButton.querySelector("#send-label").textContent = mode === "html" ? "Création..." : "Réponse...";
-  const loading = addMessage("assistant", mode === "html" ? "Je prépare votre page..." : "Einstein réfléchit...");
+  const loading = addMessage("assistant", mode === "html" ? "Je prépare votre page..." : "FLY réfléchit...");
   loading.classList.add("loading");
 
   try {
@@ -182,7 +182,7 @@ promptForm.addEventListener("submit", async (event) => {
     }
   } catch (error) {
     loading.remove();
-    addMessage("assistant error-message", error.message || "Impossible de joindre Einstein. Vérifiez votre connexion.");
+    addMessage("assistant error-message", error.message || "Impossible de joindre FLY. Vérifiez votre connexion.");
   } finally {
     busy = false;
     sendButton.disabled = false;

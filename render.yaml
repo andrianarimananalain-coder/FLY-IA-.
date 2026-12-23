@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: einstein-ia
+    name: fly-ia
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt

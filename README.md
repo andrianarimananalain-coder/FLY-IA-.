@@ -1,6 +1,6 @@
-# Einstein IA
+# FLY IA
 
-Einstein IA est une application web qui propose une conversation avec Gemini et la création de pages HTML avec aperçu isolé, affichage du code et téléchargement.
+FLY IA est une application web qui propose une conversation avec Gemini et la création de pages HTML avec aperçu isolé, affichage du code et téléchargement.
 
 ## Installation
 
