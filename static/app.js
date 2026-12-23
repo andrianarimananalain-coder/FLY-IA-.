@@ -7,6 +7,17 @@ const history = [];
 let mode = "chat";
 let busy = false;
 
+fetch("/api/knowledge/status")
+  .then((response) => response.ok ? response.json() : null)
+  .then((status) => {
+    if (!status) return;
+    const engine = document.querySelector("#engine-status");
+    engine.textContent = status.gemini === "configured"
+      ? `Gemini + ${status.documents} document${status.documents > 1 ? "s" : ""}`
+      : `Mode local · ${status.documents} document${status.documents > 1 ? "s" : ""}`;
+  })
+  .catch(() => {});
+
 const modeCopy = {
   chat: {
     label: "MODE CONVERSATION",

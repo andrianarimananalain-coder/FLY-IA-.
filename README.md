@@ -2,6 +2,34 @@
 Oryndelle AI 
 est une application web qui propose une conversation avec Gemini et la création de pages HTML avec aperçu isolé, affichage du code et téléchargement.
 
+## Base de connaissances locale
+
+FLY IA indexe automatiquement les fichiers `.txt`, `.md` et `.html` placés dans le dossier `knowledge/`.
+Chaque fichier est découpé en passages, indexé dans une base SQLite locale avec recherche plein texte et utilisé pour enrichir les requêtes envoyées à Gemini.
+
+La conversation peut fonctionner sans clé Gemini grâce à la recherche dans cette base. Ajoutez vos documents avant le démarrage :
+
+```text
+knowledge/
+  documentation.md
+  procédures.txt
+  reference.html
+```
+
+Pour indexer un document directement depuis une application cliente :
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/knowledge/documents \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Guide","source":"api/guide.md","content":"Contenu documentaire..."}'
+```
+
+Les points d'entrée disponibles sont :
+
+- `GET /api/knowledge/status` : nombre de documents, passages et moteur actif.
+- `POST /api/knowledge/documents` : ajouter ou remplacer un document.
+- `POST /api/knowledge/reindex` : réindexer le dossier `knowledge/`.
+
 ## Installation
 
 1. Installez Python 3.10 ou plus récent.
