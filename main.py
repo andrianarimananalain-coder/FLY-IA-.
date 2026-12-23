@@ -47,12 +47,21 @@ class Message(BaseModel):
 class ChatRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=12_000)
     history: list[Message] = Field(default_factory=list, max_length=20)
+    language: Literal["fr", "en", "es", "de"] = "fr"
 
 
 class KnowledgeDocument(BaseModel):
     title: str = Field(min_length=1, max_length=300)
     content: str = Field(min_length=1, max_length=200_000)
     source: str | None = Field(default=None, max_length=500)
+
+
+LANGUAGE_NAMES = {
+    "fr": "français",
+    "en": "anglais",
+    "es": "espagnol",
+    "de": "allemand",
+}
 
 
 def get_client() -> genai.Client:
@@ -158,7 +167,7 @@ def chat(request: ChatRequest) -> dict[str, str]:
         prompt,
         request.history,
         "Tu es FLY IA, un assistant conversationnel utile, précis et chaleureux. "
-        "Réponds en français sauf si l'utilisateur préfère une autre langue. "
+        f"Réponds toujours en {LANGUAGE_NAMES[request.language]}, sauf si l'utilisateur demande explicitement une traduction. "
         "Aide aussi à concevoir des sites web, mais ne renvoie pas de code HTML complet "
         "à moins que l'utilisateur le demande explicitement.",
     )
@@ -182,8 +191,9 @@ def generate_html(request: ChatRequest) -> dict[str, str]:
     answer = generate(
         prompt,
         request.history,
-        "Tu es FLY IA, un développeur web expert. Crée une page HTML complète, "
-        "autonome et responsive qui répond à la demande. Inclus le CSS et le JavaScript "
+        "Tu es FLY IA, un développeur web expert. Crée une page HTML complète, autonome et "
+        f"responsive. Rédige tous les textes visibles dans la langue {LANGUAGE_NAMES[request.language]}. "
+        "La page doit répondre à la demande. Inclus le CSS et le JavaScript "
         "nécessaires dans le même document. Renvoie uniquement le code HTML, sans "
         "Markdown ni explication. N'inclus pas de secrets, de collecte de données ni "
         "de requêtes vers des services externes.",

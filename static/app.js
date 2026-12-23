@@ -2,10 +2,20 @@ const messagesElement = document.querySelector("#messages");
 const promptInput = document.querySelector("#prompt");
 const promptForm = document.querySelector("#prompt-form");
 const sendButton = document.querySelector("#send-button");
+const languageSelect = document.querySelector("#response-language");
 const modeButtons = [...document.querySelectorAll(".mode-button")];
 const history = [];
 let mode = "chat";
 let busy = false;
+
+const savedLanguage = localStorage.getItem("fly-response-language");
+if (["fr", "en", "es", "de"].includes(savedLanguage)) {
+  languageSelect.value = savedLanguage;
+}
+
+languageSelect.addEventListener("change", () => {
+  localStorage.setItem("fly-response-language", languageSelect.value);
+});
 
 const modeCopy = {
   chat: {
@@ -168,7 +178,7 @@ promptForm.addEventListener("submit", async (event) => {
     const response = await fetch(mode === "html" ? "/api/generate" : "/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, history: priorHistory }),
+      body: JSON.stringify({ prompt, history: priorHistory, language: languageSelect.value }),
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || "Une erreur est survenue. Réessayez.");

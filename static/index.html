@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#111827">
+    <meta name="theme-color" content="#f9fafb">
     <title>FLY IA</title>
     <link rel="stylesheet" href="/static/styles.css">
     <script src="/static/app.js" defer></script>
@@ -43,10 +43,21 @@
         <section class="chat-panel" aria-label="Conversation">
           <div class="chat-heading">
             <div>
-              <p class="eyebrow" id="mode-label">MODE CONVERSATION</p>
+              <p class="eyebrow" id="mode-label">CONVERSATION</p>
               <h2 id="panel-title">Parlez avec FLY</h2>
             </div>
-            <button class="clear-button" id="clear-chat" type="button" title="Effacer la conversation">Nouvelle conversation</button>
+            <div class="chat-actions">
+              <label class="language-control" for="response-language">
+                <span>Langue</span>
+                <select id="response-language" name="language" aria-label="Langue des réponses">
+                  <option value="fr" selected>Français</option>
+                  <option value="en">English</option>
+                  <option value="es">Español</option>
+                  <option value="de">Deutsch</option>
+                </select>
+              </label>
+              <button class="clear-button" id="clear-chat" type="button" title="Effacer la conversation">Nouvelle conversation</button>
+            </div>
           </div>
 
           <div class="messages" id="messages" aria-live="polite">

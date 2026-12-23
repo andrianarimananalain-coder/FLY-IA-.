@@ -2,6 +2,8 @@
 Oryndelle AI 
 est une application web qui propose une conversation avec Gemini et la création de pages HTML avec aperçu isolé, affichage du code et téléchargement.
 
+L'interface utilise un thème clair responsive. Le menu « Langue » sélectionne la langue des réponses et des pages générées (français, anglais, espagnol ou allemand) ; le choix est conservé dans le navigateur.
+
 ## Base de connaissances locale
 
 FLY IA indexe automatiquement les fichiers `.txt`, `.md` et `.html` placés dans le dossier `knowledge/`.
